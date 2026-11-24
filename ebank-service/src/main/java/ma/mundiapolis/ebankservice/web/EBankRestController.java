@@ -1,6 +1,5 @@
 package ma.mundiapolis.ebankservice.web;
 
-import lombok.AllArgsConstructor;
 import ma.mundiapolis.ebankservice.entities.BankAccount;
 import ma.mundiapolis.ebankservice.service.EBankService;
 import org.springframework.web.bind.annotation.*;
@@ -8,9 +7,13 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@AllArgsConstructor
 public class EBankRestController {
-    private EBankService eBankService;
+
+    private final EBankService eBankService;
+
+    public EBankRestController(EBankService eBankService) {
+        this.eBankService = eBankService;
+    }
 
     @GetMapping("/accounts")
     public List<BankAccount> getAllBankAccounts() {
