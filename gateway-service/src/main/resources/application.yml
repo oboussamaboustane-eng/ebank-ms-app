@@ -7,17 +7,23 @@ spring:
   cloud:
     config:
       enabled: false
-    gateway:
-      routes:
-        - id: r1
-          uri: http://localhost:8056
-          predicates:
-            - Path=/customers/**
-        - id: r2
-          uri: http://localhost:8057
-          predicates:
-            - Path=/accounts/**
+#    gateway:
+#      server:
+#        webflux:
+#          routes:
+#            - id: r1
+#              uri: http://localhost:8056
+#              predicates:
+#                - Path=/customers/**
+#            - id: r2
+#              uri: http://localhost:8057
+#              predicates:
+#                - Path=/accounts/**
 
 eureka:
   client:
-    enabled: false
+    enabled: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+  instance:
+    prefer-ip-address: true
