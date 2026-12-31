@@ -1,0 +1,41 @@
+<h1 class="h4">Clients</h1>
+
+<form class="row g-2 mb-3" [formGroup]="form" (ngSubmit)="save()">
+  <div class="col-sm">
+    <input class="form-control" formControlName="name" placeholder="Nom" aria-label="Nom" />
+  </div>
+  <div class="col-sm">
+    <input class="form-control" type="email" formControlName="email" placeholder="Email" aria-label="Email" />
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-primary" [disabled]="form.invalid">Ajouter</button>
+  </div>
+</form>
+@if (saveError()) {
+  <div class="alert alert-danger">{{ saveError() }}</div>
+}
+
+@if (state$ | async; as state) {
+  @if (state.status === RequestStatus.ERROR) {
+    <div class="alert alert-danger">{{ state.errorMessage }}</div>
+  } @else {
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nom</th>
+          <th>Email</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (customer of state.data; track customer.id) {
+          <tr>
+            <td>{{ customer.id }}</td>
+            <td>{{ customer.name }}</td>
+            <td>{{ customer.email }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}
