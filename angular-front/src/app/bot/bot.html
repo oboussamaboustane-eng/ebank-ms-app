@@ -1,0 +1,29 @@
+<h1 class="h4">Chatbot E-Bank</h1>
+
+<div class="messages mb-3" aria-live="polite">
+  @for (message of messages(); track $index) {
+    <div class="message" [class.user]="message.from === 'user'" [class.text-danger]="message.error">
+      @if (message.from === 'user') {
+        {{ message.content }}
+      } @else if (message.content) {
+        <markdown [data]="message.content" />
+      } @else {
+        <span class="spinner-border spinner-border-sm" role="status"></span>
+      }
+    </div>
+  } @empty {
+    <p class="text-secondary">Exemple : « Liste des comptes bancaires du client 1 sous forme de tableau »</p>
+  }
+</div>
+
+<form class="input-group" (ngSubmit)="askAgentStream()">
+  <input
+    class="form-control"
+    name="query"
+    [(ngModel)]="query"
+    placeholder="Votre question"
+    aria-label="Votre question"
+    autocomplete="off"
+  />
+  <button class="btn btn-primary" [disabled]="waiting()" aria-label="Envoyer"><i class="bi bi-send"></i></button>
+</form>
