@@ -1,6 +1,6 @@
 # 🏦 E-Bank Microservices Application (`ebank-ms-app`)
 
-Architecture distribuée basée sur **Spring Boot 3.5.10**, **Spring Cloud 2025.0.0** et **Java 21/25**, développée dans le cadre du cycle d'ingénierie informatique à l'**Université Mundiapolis**.
+Architecture distribuée basée sur **Spring Boot 3.5.10**, **Spring Cloud 2025.0.0**, **Spring AI 1.1.2**, **Angular 21** et **Java 21/25**, développée dans le cadre du cycle d'ingénierie informatique à l'**Université Mundiapolis**.
 
 ---
 
@@ -13,6 +13,8 @@ Architecture distribuée basée sur **Spring Boot 3.5.10**, **Spring Cloud 2025.
 | **`gateway-service`** | `9999` | Point d'entrée unique et routage (**Spring Cloud Gateway**) | Routage via Eureka |
 | **`customer-service`** | `8056` | Gestion des clients (REST, Swagger UI / OpenAPI) | H2 (`customer-db`) |
 | **`ebank-service`** | `8057` | Gestion des comptes bancaires, **OpenFeign** & **Resilience4j** | H2 (`account-db`) |
+| **`ebank-bot`** | `8058` | Agent IA (**Spring AI**), client **MCP**, clients **Telegram** et **Discord** | Mémoire de conversation (en mémoire) |
+| **`angular-front`** | `4200` | Interface web : comptes, clients et chatbot en streaming | Via la Gateway |
 
 ---
 
@@ -23,6 +25,18 @@ Architecture distribuée basée sur **Spring Boot 3.5.10**, **Spring Cloud 2025.
 3. **`CustomerServiceApplication`** (`8056`)
 4. **`EbankServiceApplication`** (`8057`)
 5. **`GatewayServiceApplication`** (`9999`)
+6. **`EbankBotApplication`** (`8058`) — après `customer-service` et `ebank-service`, car il s'y connecte au démarrage via MCP
+7. **`angular-front`** (`4200`) : `cd angular-front`, `npm install`, puis `npm start`
+
+### Variables d'environnement de `ebank-bot`
+
+Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ : *Run > Edit Configurations > Environment variables*).
+
+| Variable | Obligatoire | Rôle |
+| :--- | :---: | :--- |
+| `OPENAI_API_KEY` | Oui | Clé de l'API OpenAI (modèle `gpt-4o`) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Non | Active le bot Telegram (créé avec @BotFather) |
+| `DISCORD_BOT_TOKEN` | Non | Active le bot Discord (Discord Developer Portal) |
 
 ---
 
@@ -32,8 +46,32 @@ Architecture distribuée basée sur **Spring Boot 3.5.10**, **Spring Cloud 2025.
 * **Configuration centralisée (`ebank-service`) :** `http://localhost:8888/ebank-service/default`
 * **Clients via Gateway :** `http://localhost:9999/customers` (ou `/CUSTOMER-SERVICE/customers`)
 * **Comptes enrichis via Gateway :** `http://localhost:9999/EBANK-SERVICE/accounts`
+* **Chatbot via Gateway :** `http://localhost:9999/EBANK-BOT/chat?query=Liste des clients` (ou `/chatStream` en streaming)
+* **Serveurs MCP :** `http://localhost:8056/mcp` et `http://localhost:8057/mcp`
+* **Front Angular :** `http://localhost:4200`
+* **Swagger UI (`ebank-bot`) :** `http://localhost:8058/swagger-ui.html`
 * **Swagger UI (`customer-service`) :** `http://localhost:8056/swagger-ui.html`
 * **Swagger UI (`ebank-service`) :** `http://localhost:8057/swagger-ui.html`
+
+---
+
+## 🤖 Partie 2 — Agent IA et MCP
+
+| Microservice | Outils exposés via MCP (Streamable HTTP) |
+| :--- | :--- |
+| `customer-service` | `getAllCustomers`, `findCustomerById`, `createCustomer` |
+| `ebank-service` | `getAllBankAccounts`, `getBankAccountsByCustomerId`, `getBankAccountById`, `createBankAccount` |
+
+* L'agent `EBankAiAgent` découvre ces outils au démarrage et les fournit au LLM.
+* Un prompt système limite ses réponses aux clients et aux comptes bancaires.
+* Chaque conversation (web, Telegram, Discord) a sa propre mémoire grâce à un `conversationId`.
+* `eureka.client.jersey.enabled=false` évite le conflit Jersey entre Eureka et la librairie Telegram.
+
+## 🖥️ Partie 3 — Front-end Angular
+
+* Pages **Comptes**, **Clients** (avec formulaire d'ajout) et **Chatbot** (réponse en streaming, affichée en Markdown).
+* Un intercepteur HTTP affiche un indicateur de chargement pendant les requêtes.
+* Toutes les requêtes passent par la Gateway, qui n'autorise en CORS que `http://localhost:4200`.
 
 ---
 
@@ -81,10 +119,39 @@ Architecture distribuée basée sur **Spring Boot 3.5.10**, **Spring Cloud 2025.
 
 ![Config Server](screenshots/07-config-server.png)
 
+### 8. `08-eureka-ebank-bot.png` — Enregistrement de `ebank-bot` sur Eureka
+* **Contexte & URL :** Tableau de bord Eureka sur **`http://localhost:8761`**.
+* **Résultat observé :** `EBANK-BOT` (`:8058`) est enregistré en statut **`UP`** avec les trois autres services.
+
+![Eureka avec ebank-bot](screenshots/08-eureka-ebank-bot.png)
+
+### 9. `09-bot-swagger.png` — Endpoints du chatbot
+* **Contexte & URL :** Swagger UI de `ebank-bot` sur **`http://localhost:8058/swagger-ui.html`**.
+* **Résultat observé :** Les endpoints **`GET /chat`** (réponse complète) et **`GET /chatStream`** (streaming).
+
+![Swagger ebank-bot](screenshots/09-bot-swagger.png)
+
+### 10. `10-angular-accounts.png` — Page Comptes du front Angular
+* **Contexte & URL :** **`http://localhost:4200/accounts`**, données chargées via la Gateway.
+* **Résultat observé :** Les 15 comptes avec solde, date de création, type et nom du client.
+
+![Page Comptes](screenshots/10-angular-accounts.png)
+
+### 11. `11-angular-customers.png` — Page Clients du front Angular
+* **Contexte & URL :** **`http://localhost:4200/customers`**.
+* **Résultat observé :** La liste des clients et le formulaire d'ajout.
+
+![Page Clients](screenshots/11-angular-customers.png)
+
+### 12. `12-mcp-inspector.png` — Test des outils avec un client MCP
+* **Contexte & URL :** **MCP Inspector** connecté à **`http://localhost:8056/mcp`** (Streamable HTTP).
+* **Résultat observé :** Les 3 outils de `customer-service` sont découverts ; `getAllCustomers` retourne les clients de la base.
+
+![MCP Inspector](screenshots/12-mcp-inspector.png)
+
 ---
 
 ## 👤 Auteur
 
 * **Oussama Boustane** — 2ᵉ année Cycle Ingénieur Informatique, Université Mundiapolis
 * GitHub : [@oboussamaboustane-eng](https://github.com/oboussamaboustane-eng)
-  EOF
