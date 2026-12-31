@@ -4,15 +4,28 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EBankAiAgent {
 
+    private static final String SYSTEM_PROMPT = """
+            Tu es un assistant bancaire. Tu réponds uniquement aux questions sur les clients
+            et les comptes bancaires, en utilisant les outils mis à ta disposition.
+            N'invente jamais de données : si les outils ne donnent pas la réponse,
+            ou si la question est hors de ce domaine, réponds "Je ne sais pas".
+            Tu peux répondre aux salutations et te souvenir du nom de l'utilisateur.
+            Avant de créer un client ou un compte, vérifie que tu as toutes les informations.
+            Réponds dans la langue de l'utilisateur, au format Markdown.
+            """;
+
     private final ChatClient chatClient;
 
-    public EBankAiAgent(ChatClient.Builder builder, ChatMemory chatMemory) {
+    public EBankAiAgent(ChatClient.Builder builder, ChatMemory chatMemory, ToolCallbackProvider tools) {
         this.chatClient = builder
+                .defaultSystem(SYSTEM_PROMPT)
+                .defaultToolCallbacks(tools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .build();
     }
