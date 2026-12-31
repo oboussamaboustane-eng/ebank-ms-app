@@ -1,196 +1,254 @@
-# 🏦 E-Bank Microservices Application (`ebank-ms-app`)
+# E-Bank Microservices Application
 
-Architecture distribuée basée sur **Spring Boot 3.5.10**, **Spring Cloud 2025.0.0**, **Spring AI 1.1.2**, **Angular 21** et **Java 21/25**, développée dans le cadre du cycle d'ingénierie informatique à l'**Université Mundiapolis**.
+Application bancaire distribuée qui gère des clients et leurs comptes. Elle comprend une architecture microservices Spring Cloud, un agent conversationnel connecté aux services par le protocole MCP et une interface web Angular.
 
----
+**Auteur :** Oussama Boustane, 2ᵉ année du cycle ingénieur informatique, Université Mundiapolis
 
-## 🏗️ Architecture & Services
+**Module :** Architecture JEE et Java avancé
 
-| Microservice | Port | Rôle | Stockage / Source |
+## Sommaire
+
+1. [Architecture](#architecture)
+2. [Technologies](#technologies)
+3. [Installation et démarrage](#installation-et-démarrage)
+4. [Points d'accès](#points-daccès)
+5. [Partie 1 : microservices](#partie-1--microservices)
+6. [Partie 2 : agent IA et MCP](#partie-2--agent-ia-et-mcp)
+7. [Partie 3 : interface Angular](#partie-3--interface-angular)
+
+## Architecture
+
+```mermaid
+flowchart TB
+    WEB["angular-front<br/>4200"] --> GW["gateway-service<br/>9999"]
+    TG["Telegram"] <--> BOT
+    DC["Discord"] <--> BOT
+    GW --> CUST["customer-service<br/>8056"]
+    GW --> BANK["ebank-service<br/>8057"]
+    GW --> BOT["ebank-bot<br/>8058"]
+    BOT -- MCP --> CUST
+    BOT -- MCP --> BANK
+    BOT --> LLM["LLM<br/>OpenAI ou Gemini"]
+    BANK -- OpenFeign --> CUST
+    CUST -. configuration .-> CONF["config-service<br/>8888"]
+    BANK -. configuration .-> CONF
+```
+
+Tous les services Spring s'enregistrent auprès de `discovery-service` (port 8761).
+
+| Module | Port | Rôle | Données |
 | :--- | :---: | :--- | :--- |
-| **`discovery-service`** | `8761` | Registre de découverte de services (**Netflix Eureka Server**) | En mémoire |
-| **`config-service`** | `8888` | Serveur de configuration centralisée (**Spring Cloud Config Server**) | Dépôt GitHub, dossier [`ebank-config-repo`](ebank-config-repo) |
-| **`gateway-service`** | `9999` | Point d'entrée unique et routage (**Spring Cloud Gateway**) | Routage via Eureka |
-| **`customer-service`** | `8056` | Gestion des clients (REST, Swagger UI / OpenAPI) | H2 (`customer-db`) |
-| **`ebank-service`** | `8057` | Gestion des comptes bancaires, **OpenFeign** & **Resilience4j** | H2 (`account-db`) |
-| **`ebank-bot`** | `8058` | Agent IA (**Spring AI**), client **MCP**, clients **Telegram** et **Discord** | Mémoire de conversation (en mémoire) |
-| **`angular-front`** | `4200` | Interface web : comptes, clients et chatbot en streaming | Via la Gateway |
+| `discovery-service` | 8761 | Annuaire des services (Netflix Eureka) | En mémoire |
+| `config-service` | 8888 | Configuration centralisée (Spring Cloud Config) | Dossier [`ebank-config-repo`](ebank-config-repo) de ce dépôt |
+| `gateway-service` | 9999 | Point d'entrée unique (Spring Cloud Gateway) | Routage dynamique via Eureka |
+| `customer-service` | 8056 | Gestion des clients, serveur MCP | H2 (`customers-db`) |
+| `ebank-service` | 8057 | Gestion des comptes bancaires, serveur MCP | H2 (`account-db`) |
+| `ebank-bot` | 8058 | Agent IA, client MCP, bots Telegram et Discord | Mémoire de conversation, en mémoire |
+| `angular-front` | 4200 | Interface web | Via la Gateway |
 
----
+## Technologies
 
-## 🚀 Ordre de démarrage
+| Domaine | Technologies |
+| :--- | :--- |
+| Backend | Java 21, Spring Boot 3.5.10, Spring Data JPA, H2 |
+| Microservices | Spring Cloud 2025.0.0 : Eureka, Gateway, Config, OpenFeign, Resilience4j |
+| Intelligence artificielle | Spring AI 1.1.2, Model Context Protocol (MCP) |
+| Messagerie | API Telegram, API Discord |
+| Frontend | Angular 21, Bootstrap 5, ngx-markdown |
+| Documentation des API | springdoc-openapi (Swagger UI) |
 
-1. **`DiscoveryServiceApplication`** (`8761`)
-2. **`ConfigServiceApplication`** (`8888`) — avant `customer-service` et `ebank-service`, qui y lisent leur configuration au démarrage
-3. **`CustomerServiceApplication`** (`8056`)
-4. **`EbankServiceApplication`** (`8057`)
-5. **`GatewayServiceApplication`** (`9999`)
-6. **`EbankBotApplication`** (`8058`) — après `customer-service` et `ebank-service`, car il s'y connecte au démarrage via MCP
-7. **`angular-front`** (`4200`) : `cd angular-front`, `npm install`, puis `npm start`
+## Installation et démarrage
 
-### Variables d'environnement de `ebank-bot`
+### Prérequis
 
-Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ : *Run > Edit Configurations > Environment variables*).
+* JDK 21 ou plus récent
+* Node.js et npm
+* Une clé d'API OpenAI ou Google Gemini, pour le chatbot
+* Une connexion Internet : `config-service` lit la configuration sur GitHub
 
-| Variable | Obligatoire | Rôle |
+### Récupérer le projet
+
+```bash
+git clone https://github.com/oboussamaboustane-eng/ebank-ms-app.git
+cd ebank-ms-app
+```
+
+### Configurer le chatbot
+
+Les clés sont lues dans des variables d'environnement et ne sont jamais enregistrées dans le dépôt.
+
+| Variable | Obligatoire | Description |
 | :--- | :---: | :--- |
-| `AI_PROVIDER` | Non | Fournisseur du LLM : `openai` (par défaut) ou `google-genai` (Gemini) |
-| `OPENAI_API_KEY` | Avec `openai` | Clé de l'API OpenAI (modèle `gpt-4o`) |
-| `GEMINI_API_KEY` | Avec `google-genai` | Clé Google AI Studio, offre gratuite (modèle `gemini-3.5-flash-lite`) |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Non | Active le bot Telegram (créé avec @BotFather) |
-| `DISCORD_BOT_TOKEN` | Non | Active le bot Discord (Discord Developer Portal) |
+| `AI_PROVIDER` | Non | `openai` (par défaut) ou `google-genai` |
+| `OPENAI_API_KEY` | Avec `openai` | Clé OpenAI, modèle `gpt-4o` |
+| `GEMINI_API_KEY` | Avec `google-genai` | Clé Google AI Studio, modèle `gemini-3.5-flash-lite` |
+| `TELEGRAM_BOT_TOKEN` | Non | Active le bot Telegram |
+| `TELEGRAM_BOT_USERNAME` | Non | Nom d'utilisateur du bot Telegram |
+| `DISCORD_BOT_TOKEN` | Non | Active le bot Discord |
 
----
+### Démarrer les services
 
-## 🔗 Endpoints principaux
+Lancer chaque service dans un terminal séparé, en respectant cet ordre :
 
-* **Tableau de bord Eureka :** `http://localhost:8761`
-* **Configuration centralisée (`ebank-service`) :** `http://localhost:8888/ebank-service/default`
-* **Paramètres reçus de `config-service` :** `http://localhost:9999/EBANK-SERVICE/params` et `http://localhost:9999/CUSTOMER-SERVICE/params`
-* **Clients via Gateway :** `http://localhost:9999/customers` (ou `/CUSTOMER-SERVICE/customers`)
-* **Comptes enrichis via Gateway :** `http://localhost:9999/EBANK-SERVICE/accounts`
-* **Chatbot via Gateway :** `http://localhost:9999/EBANK-BOT/chat?query=Liste des clients` (ou `/chatStream` en streaming)
-* **Serveurs MCP :** `http://localhost:8056/mcp` et `http://localhost:8057/mcp`
-* **Front Angular :** `http://localhost:4200`
-* **Swagger UI (`ebank-bot`) :** `http://localhost:8058/swagger-ui.html`
-* **Swagger UI (`customer-service`) :** `http://localhost:8056/swagger-ui.html`
-* **Swagger UI (`ebank-service`) :** `http://localhost:8057/swagger-ui.html`
+```bash
+./mvnw -f discovery-service/pom.xml spring-boot:run
+./mvnw -f config-service/pom.xml spring-boot:run
+./mvnw -f customer-service/pom.xml spring-boot:run
+./mvnw -f ebank-service/pom.xml spring-boot:run
+./mvnw -f gateway-service/pom.xml spring-boot:run
+./mvnw -f ebank-bot/pom.xml spring-boot:run
+```
 
----
+Sous Windows, remplacer `./mvnw` par `.\mvnw.cmd`. Depuis un IDE, il suffit d'exécuter la classe `*Application` de chaque module.
 
-## 🤖 Partie 2 — Agent IA et MCP
+L'ordre est important pour deux raisons :
 
-| Microservice | Outils exposés via MCP (Streamable HTTP) |
+* `customer-service` et `ebank-service` lisent leur configuration sur `config-service` au démarrage ;
+* `ebank-bot` se connecte au démarrage aux serveurs MCP de `customer-service` et `ebank-service`.
+
+Démarrer ensuite l'interface web :
+
+```bash
+cd angular-front
+npm install
+npm start
+```
+
+## Points d'accès
+
+| Ressource | Adresse |
+| :--- | :--- |
+| Interface web | `http://localhost:4200` |
+| Tableau de bord Eureka | `http://localhost:8761` |
+| Configuration de `ebank-service` | `http://localhost:8888/ebank-service/default` |
+| Clients | `http://localhost:9999/CUSTOMER-SERVICE/customers` |
+| Comptes bancaires | `http://localhost:9999/EBANK-SERVICE/accounts` |
+| Paramètres reçus de `config-service` | `http://localhost:9999/EBANK-SERVICE/params` |
+| Chatbot, réponse complète | `http://localhost:9999/EBANK-BOT/chat?query=Liste des clients` |
+| Chatbot, réponse en streaming | `http://localhost:9999/EBANK-BOT/chatStream?query=Liste des clients` |
+| Serveurs MCP | `http://localhost:8056/mcp` et `http://localhost:8057/mcp` |
+| Swagger UI | `http://localhost:8056/swagger-ui.html` (également sur les ports 8057 et 8058) |
+
+## Partie 1 : microservices
+
+### 1.1 Service des clients
+
+`customer-service` expose la liste des clients, la recherche par identifiant et la création. Test de `GET /customers` depuis Swagger UI : le service retourne les trois clients initialisés en base.
+
+![Swagger UI de customer-service](screenshots/01-customer-swagger.png)
+
+### 1.2 Service des comptes bancaires
+
+`ebank-service` gère des comptes courants (`CURRENT_ACCOUNT`) et des comptes épargne (`SAVING_ACCOUNT`), chacun lié à un client par son identifiant. Test de `GET /accounts` depuis Swagger UI.
+
+![Swagger UI de ebank-service](screenshots/02-ebank-swagger-initial.png)
+
+### 1.3 Gateway
+
+La Gateway est le point d'entrée unique de l'application. Cette première version utilisait des routes statiques : la requête `http://localhost:9999/customers` était transmise à `customer-service`.
+
+![Routage par la Gateway](screenshots/03-gateway-static-routes.png)
+
+### 1.4 Annuaire des services
+
+Les services s'enregistrent auprès d'Eureka. La Gateway y trouve leur adresse et construit ses routes dynamiquement, à partir du nom du service.
+
+![Tableau de bord Eureka](screenshots/04-eureka-dashboard.png)
+
+### 1.5 Communication entre services
+
+`ebank-service` interroge `customer-service` avec OpenFeign et ajoute à chaque compte les informations de son client.
+
+![Comptes enrichis avec OpenFeign](screenshots/05-ebank-feign-enriched.png)
+
+### 1.6 Tolérance aux pannes
+
+Lorsque `customer-service` est arrêté, le circuit breaker Resilience4j appelle une méthode de repli. Les comptes restent accessibles et le client est affiché avec la valeur `Not Available`.
+
+![Méthode de repli Resilience4j](screenshots/06-resilience4j-fallback.png)
+
+### 1.7 Configuration centralisée
+
+`config-service` distribue les propriétés stockées dans un dépôt Git : les paramètres communs (`application.properties`) et ceux propres à chaque service (`ebank-service.properties`). Lors de cette capture, le dépôt Git était local ; la configuration se trouve maintenant dans le dossier `ebank-config-repo`.
+
+![Réponse de config-service](screenshots/07-config-server.png)
+
+`customer-service` et `ebank-service` lisent ces propriétés au démarrage. L'adresse `/params` affiche les valeurs reçues par `ebank-service`.
+
+![Paramètres reçus par ebank-service](screenshots/18-config-params.png)
+
+## Partie 2 : agent IA et MCP
+
+L'agent `EBankAiAgent` répond aux questions sur les clients et les comptes en langage naturel. Il ne contient aucun accès direct aux données : il utilise les outils que les microservices exposent par le protocole MCP (transport Streamable HTTP).
+
+| Serveur MCP | Outils |
 | :--- | :--- |
 | `customer-service` | `getAllCustomers`, `findCustomerById`, `createCustomer` |
 | `ebank-service` | `getAllBankAccounts`, `getBankAccountsByCustomerId`, `getBankAccountById`, `createBankAccount` |
 
-* L'agent `EBankAiAgent` découvre ces outils au démarrage et les fournit au LLM.
-* Un prompt système limite ses réponses aux clients et aux comptes bancaires.
-* Chaque conversation (web, Telegram, Discord) a sa propre mémoire grâce à un `conversationId`.
-* `eureka.client.jersey.enabled=false` évite le conflit Jersey entre Eureka et la librairie Telegram.
+Principaux choix de conception :
 
-## 🖥️ Partie 3 — Front-end Angular
+* **Outils :** l'agent découvre les outils au démarrage et les fournit au modèle de langage.
+* **Prompt système :** il limite les réponses au domaine bancaire et interdit d'inventer des données.
+* **Mémoire :** chaque conversation (web, Telegram, Discord) possède son propre `conversationId`.
+* **Fournisseur :** le modèle de langage se choisit par configuration, sans modifier le code.
 
-* Pages **Comptes**, **Clients** (avec formulaire d'ajout) et **Chatbot** (réponse en streaming, affichée en Markdown).
-* Un intercepteur HTTP affiche un indicateur de chargement pendant les requêtes.
-* Toutes les requêtes passent par la Gateway, qui n'autorise en CORS que `http://localhost:4200`.
+### 2.1 Test des outils avec un client MCP
 
----
-
-## 📸 Captures d'écran & Description détaillée
-
-### 1. `01-customer-swagger.png` — Documentation & Test Swagger UI (`customer-service`)
-* **Contexte & URL :** Interface Swagger UI / OpenAPI (`v0` / OAS 3.1, `/v3/api-docs`) ciblant `http://localhost:8056` sur l'endpoint **`GET /customers`** (`customer-rest-controller`).
-* **Résultat observé :** Réponse **HTTP 200** retournant la liste JSON des clients initialisés en base (`id: 1` → `Oussama`, `oussama@mundiapolis.ma` ; `id: 2` → `Imane`, `imane@mundiapolis.ma` ; `id: 3` → `Yassine`, `yassine@mundiapolis.ma`), avec les opérations `POST /customers` et `GET /customers/{id}` également exposées.
-
-![Customer Swagger UI](screenshots/01-customer-swagger.png)
-
-### 2. `02-ebank-swagger-initial.png` — Documentation & Test Swagger UI (`ebank-service`)
-* **Contexte & URL :** Interface Swagger UI / OpenAPI sur `http://localhost:8057` exécutant **`GET /accounts`** (`e-bank-rest-controller`).
-* **Résultat observé :** Réponse **HTTP 200** listant les comptes bancaires (`id` sous forme d'UUID, `createdAt`, `balance`, `type` avec `CURRENT_ACCOUNT` et `SAVING_ACCOUNT`, `customerId`), ainsi que les schémas `BankAccount` et `Customer`.
-
-![Ebank Swagger UI](screenshots/02-ebank-swagger-initial.png)
-
-### 3. `03-gateway-static-routes.png` — Routage via Spring Cloud Gateway (`9999`)
-* **Contexte & URL :** Requête HTTP envoyée directement au point d'entrée de la Gateway sur **`http://localhost:9999/customers`**.
-* **Résultat observé :** La Gateway achemine correctement la requête vers `customer-service` et renvoie le tableau JSON des 3 clients (`Oussama`, `Imane`, `Yassine`).
-
-![Gateway Routing](screenshots/03-gateway-static-routes.png)
-
-### 4. `04-eureka-dashboard.png` — Enregistrement des microservices sur Eureka (`8761`)
-* **Contexte & URL :** Tableau de bord **Spring Eureka** accessible sur **`http://localhost:8761`**.
-* **Résultat observé :** Les instances **`CUSTOMER-SERVICE`** (`:8056`), **`EBANK-SERVICE`** (`:8057`) et **`GATEWAY-SERVICE`** (`:9999`) sont toutes enregistrées et déclarées en statut **`UP (1)`**.
-
-![Eureka Dashboard](screenshots/04-eureka-dashboard.png)
-
-### 5. `05-ebank-feign-enriched.png` — Enrichissement des comptes via OpenFeign
-* **Contexte & URL :** Appel **`http://localhost:9999/EBANK-SERVICE/accounts`** passant par la Gateway vers `ebank-service`, qui interroge `customer-service` via le client déclaratif **OpenFeign**.
-* **Résultat observé :** Chaque compte (`CURRENT_ACCOUNT` et `SAVING_ACCOUNT` avec son solde et son `customerId` `1`, `2` ou `3`) intègre désormais l'objet **`customer`** complet correspondant (`Oussama`, `Imane` ou `Yassine` avec son adresse `@mundiapolis.ma`).
-
-![OpenFeign Enriched](screenshots/05-ebank-feign-enriched.png)
-
-### 6. `06-resilience4j-fallback.png` — Circuit Breaker & Fallback avec Resilience4j
-* **Contexte & URL :** Même endpoint **`http://localhost:9999/EBANK-SERVICE/accounts`** interrogé alors que **`customer-service` (`8056`)** est arrêté.
-* **Résultat observé :** Au lieu d'une erreur `500` ou d'un échec global, le mécanisme **Resilience4j** active la méthode de repli (fallback) : la liste des comptes est toujours retournée et chaque champ `customer` affiche `"name":"Not Available"` et `"email":"Not Available"`.
-
-![Resilience4j Fallback](screenshots/06-resilience4j-fallback.png)
-
-### 7. `07-config-server.png` — Configuration centralisée avec Spring Cloud Config Server (`8888`)
-* **Contexte & URL :** Requête de configuration sur **`http://localhost:8888/ebank-service/default`** servie par `config-service`. Sur cette capture, la configuration venait d'un dépôt Git local ; elle est maintenant dans le dossier `ebank-config-repo` de ce dépôt GitHub.
-* **Résultat observé :** Le serveur de configuration retourne les sources de propriétés fusionnées pour le profil `default` : `ebank-service.properties` (`ebank.params.a=555`, `ebank.params.b=666`) et `application.properties` (`global.params.p1=111`, `global.params.p2=222`).
-
-![Config Server](screenshots/07-config-server.png)
-
-### 8. `08-eureka-ebank-bot.png` — Enregistrement de `ebank-bot` sur Eureka
-* **Contexte & URL :** Tableau de bord Eureka sur **`http://localhost:8761`**.
-* **Résultat observé :** `EBANK-BOT` (`:8058`) est enregistré en statut **`UP`** avec les trois autres services.
-
-![Eureka avec ebank-bot](screenshots/08-eureka-ebank-bot.png)
-
-### 9. `09-bot-swagger.png` — Endpoints du chatbot
-* **Contexte & URL :** Swagger UI de `ebank-bot` sur **`http://localhost:8058/swagger-ui.html`**.
-* **Résultat observé :** Les endpoints **`GET /chat`** (réponse complète) et **`GET /chatStream`** (streaming).
-
-![Swagger ebank-bot](screenshots/09-bot-swagger.png)
-
-### 10. `10-angular-accounts.png` — Page Comptes du front Angular
-* **Contexte & URL :** **`http://localhost:4200/accounts`**, données chargées via la Gateway.
-* **Résultat observé :** Les 15 comptes avec solde, date de création, type et nom du client.
-
-![Page Comptes](screenshots/10-angular-accounts.png)
-
-### 11. `11-angular-customers.png` — Page Clients du front Angular
-* **Contexte & URL :** **`http://localhost:4200/customers`**.
-* **Résultat observé :** La liste des clients et le formulaire d'ajout.
-
-![Page Clients](screenshots/11-angular-customers.png)
-
-### 12. `12-mcp-inspector.png` — Test des outils avec un client MCP
-* **Contexte & URL :** **MCP Inspector** connecté à **`http://localhost:8056/mcp`** (Streamable HTTP).
-* **Résultat observé :** Les 3 outils de `customer-service` sont découverts ; `getAllCustomers` retourne les clients de la base.
+MCP Inspector, connecté à `http://localhost:8056/mcp`, découvre les trois outils de `customer-service`. L'appel de `getAllCustomers` retourne les clients de la base.
 
 ![MCP Inspector](screenshots/12-mcp-inspector.png)
 
-### 13. `13-angular-chatbot.png` — Page Chatbot du front Angular
-* **Contexte & URL :** **`http://localhost:4200/bot`**, LLM Gemini, réponse reçue en streaming via la Gateway.
-* **Résultat observé :** L'agent appelle les outils MCP des deux microservices et affiche les clients et les comptes en Markdown.
+### 2.2 Intégration du chatbot
 
-![Page Chatbot](screenshots/13-angular-chatbot.png)
+`ebank-bot` est enregistré dans Eureka avec les autres services, ce qui le rend accessible par la Gateway.
 
-### 14. `14-chatbot-memory.png` — Mémoire et limites de l'agent
-* **Contexte & URL :** **`http://localhost:4200/bot`**, trois questions dans la même conversation.
-* **Résultat observé :** L'agent se souvient du nom de l'utilisateur et répond « Je ne sais pas » à une question hors sujet.
+![ebank-bot dans Eureka](screenshots/08-eureka-ebank-bot.png)
 
-![Mémoire du chatbot](screenshots/14-chatbot-memory.png)
+Il expose deux points d'accès : `GET /chat` pour une réponse complète et `GET /chatStream` pour une réponse en streaming.
 
-### 15. `15-bot-rest-client.png` — Test du chatbot avec un client REST
-* **Contexte & URL :** Requête **`GET /chat`** exécutée depuis Swagger UI sur **`http://localhost:8058/swagger-ui.html`**.
-* **Résultat observé :** Code 200 ; l'agent retourne la liste des clients, récupérée via MCP.
+![Swagger UI de ebank-bot](screenshots/09-bot-swagger.png)
 
-![Test REST du chatbot](screenshots/15-bot-rest-client.png)
+### 2.3 Test avec un client REST
 
-### 16. `16-telegram-bot.png` — Test du chatbot avec un client Telegram
-* **Contexte & URL :** Conversation avec le bot **`@ebank_oussama_bot`** sur Telegram Web.
-* **Résultat observé :** L'agent répond à `/start`, puis retourne la liste des clients récupérée via MCP.
+Appel de `GET /chat` depuis Swagger UI : l'agent retourne la liste des clients, obtenue par MCP.
 
-![Bot Telegram](screenshots/16-telegram-bot.png)
+![Test du chatbot avec un client REST](screenshots/15-bot-rest-client.png)
 
-### 17. `17-discord-bot.png` — Test du chatbot avec un client Discord
-* **Contexte & URL :** Salon `#général` d'un serveur de test, où le bot **`@ebank-bot`** est mentionné.
-* **Résultat observé :** Le bot retourne la liste des clients récupérée via MCP.
+### 2.4 Test avec Telegram
 
-![Bot Discord](screenshots/17-discord-bot.png)
+Conversation avec le bot `@ebank_oussama_bot`. Les réponses Markdown du modèle sont converties au format accepté par Telegram.
 
-### 18. `18-config-params.png` — Paramètres lus depuis `config-service`
-* **Contexte & URL :** **`http://localhost:9999/EBANK-SERVICE/params`**, via la Gateway.
-* **Résultat observé :** `ebank-service` affiche les paramètres globaux (`p1`, `p2`) et ses propres paramètres (`a`, `b`), reçus de `config-service` au démarrage.
+![Test du chatbot avec Telegram](screenshots/16-telegram-bot.png)
 
-![Paramètres de configuration](screenshots/18-config-params.png)
+### 2.5 Test avec Discord
 
----
+Sur un serveur Discord, le bot répond lorsqu'il est mentionné. Il répond également aux messages privés.
 
-## 👤 Auteur
+![Test du chatbot avec Discord](screenshots/17-discord-bot.png)
 
-* **Oussama Boustane** — 2ᵉ année Cycle Ingénieur Informatique, Université Mundiapolis
-* GitHub : [@oboussamaboustane-eng](https://github.com/oboussamaboustane-eng)
+## Partie 3 : interface Angular
+
+L'interface comporte trois pages : les comptes, les clients et le chatbot. Toutes les requêtes passent par la Gateway, qui n'autorise en CORS que `http://localhost:4200`. Un intercepteur HTTP affiche un indicateur de chargement pendant les requêtes.
+
+### 3.1 Comptes bancaires
+
+Liste des comptes avec leur solde, leur date de création, leur type et le nom du client.
+
+![Page des comptes](screenshots/10-angular-accounts.png)
+
+### 3.2 Clients
+
+Liste des clients et formulaire d'ajout.
+
+![Page des clients](screenshots/11-angular-customers.png)
+
+### 3.3 Chatbot
+
+La réponse s'affiche progressivement, au format Markdown. Pour cette question, l'agent utilise les outils des deux microservices.
+
+![Page du chatbot](screenshots/13-angular-chatbot.png)
+
+L'agent se souvient des informations données pendant la conversation et refuse de répondre aux questions hors sujet.
+
+![Mémoire et limites de l'agent](screenshots/14-chatbot-memory.png)
