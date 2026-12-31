@@ -21,7 +21,7 @@ Architecture distribuée basée sur **Spring Boot 3.5.10**, **Spring Cloud 2025.
 ## 🚀 Ordre de démarrage
 
 1. **`DiscoveryServiceApplication`** (`8761`)
-2. **`ConfigServiceApplication`** (`8888`)
+2. **`ConfigServiceApplication`** (`8888`) — avant `customer-service` et `ebank-service`, qui y lisent leur configuration au démarrage
 3. **`CustomerServiceApplication`** (`8056`)
 4. **`EbankServiceApplication`** (`8057`)
 5. **`GatewayServiceApplication`** (`9999`)
@@ -46,6 +46,7 @@ Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ 
 
 * **Tableau de bord Eureka :** `http://localhost:8761`
 * **Configuration centralisée (`ebank-service`) :** `http://localhost:8888/ebank-service/default`
+* **Paramètres reçus de `config-service` :** `http://localhost:9999/EBANK-SERVICE/params` et `http://localhost:9999/CUSTOMER-SERVICE/params`
 * **Clients via Gateway :** `http://localhost:9999/customers` (ou `/CUSTOMER-SERVICE/customers`)
 * **Comptes enrichis via Gateway :** `http://localhost:9999/EBANK-SERVICE/accounts`
 * **Chatbot via Gateway :** `http://localhost:9999/EBANK-BOT/chat?query=Liste des clients` (ou `/chatStream` en streaming)
@@ -180,6 +181,12 @@ Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ 
 * **Résultat observé :** Le bot retourne la liste des clients récupérée via MCP.
 
 ![Bot Discord](screenshots/17-discord-bot.png)
+
+### 18. `18-config-params.png` — Paramètres lus depuis `config-service`
+* **Contexte & URL :** **`http://localhost:9999/EBANK-SERVICE/params`**, via la Gateway.
+* **Résultat observé :** `ebank-service` affiche les paramètres globaux (`p1`, `p2`) et ses propres paramètres (`a`, `b`), reçus de `config-service` au démarrage.
+
+![Paramètres de configuration](screenshots/18-config-params.png)
 
 ---
 
