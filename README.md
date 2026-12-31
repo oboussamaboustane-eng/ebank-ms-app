@@ -163,6 +163,12 @@ Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ 
 
 ![Mémoire du chatbot](screenshots/14-chatbot-memory.png)
 
+### 15. `15-bot-rest-client.png` — Test du chatbot avec un client REST
+* **Contexte & URL :** Requête **`GET /chat`** exécutée depuis Swagger UI sur **`http://localhost:8058/swagger-ui.html`**.
+* **Résultat observé :** Code 200 ; l'agent retourne la liste des clients, récupérée via MCP.
+
+![Test REST du chatbot](screenshots/15-bot-rest-client.png)
+
 ---
 
 ## 👤 Auteur
