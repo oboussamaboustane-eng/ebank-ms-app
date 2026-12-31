@@ -34,7 +34,9 @@ Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ 
 
 | Variable | Obligatoire | Rôle |
 | :--- | :---: | :--- |
-| `OPENAI_API_KEY` | Oui | Clé de l'API OpenAI (modèle `gpt-4o`) |
+| `AI_PROVIDER` | Non | Fournisseur du LLM : `openai` (par défaut) ou `google-genai` (Gemini) |
+| `OPENAI_API_KEY` | Avec `openai` | Clé de l'API OpenAI (modèle `gpt-4o`) |
+| `GEMINI_API_KEY` | Avec `google-genai` | Clé Google AI Studio, offre gratuite (modèle `gemini-3.5-flash-lite`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Non | Active le bot Telegram (créé avec @BotFather) |
 | `DISCORD_BOT_TOKEN` | Non | Active le bot Discord (Discord Developer Portal) |
 
@@ -148,6 +150,18 @@ Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ 
 * **Résultat observé :** Les 3 outils de `customer-service` sont découverts ; `getAllCustomers` retourne les clients de la base.
 
 ![MCP Inspector](screenshots/12-mcp-inspector.png)
+
+### 13. `13-angular-chatbot.png` — Page Chatbot du front Angular
+* **Contexte & URL :** **`http://localhost:4200/bot`**, LLM Gemini, réponse reçue en streaming via la Gateway.
+* **Résultat observé :** L'agent appelle les outils MCP des deux microservices et affiche les clients et les comptes en Markdown.
+
+![Page Chatbot](screenshots/13-angular-chatbot.png)
+
+### 14. `14-chatbot-memory.png` — Mémoire et limites de l'agent
+* **Contexte & URL :** **`http://localhost:4200/bot`**, trois questions dans la même conversation.
+* **Résultat observé :** L'agent se souvient du nom de l'utilisateur et répond « Je ne sais pas » à une question hors sujet.
+
+![Mémoire du chatbot](screenshots/14-chatbot-memory.png)
 
 ---
 
