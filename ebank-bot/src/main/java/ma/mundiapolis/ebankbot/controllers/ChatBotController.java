@@ -6,6 +6,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Flux;
 
 @RestController
 public class ChatBotController {
@@ -22,5 +23,11 @@ public class ChatBotController {
     public String chat(@RequestParam(defaultValue = "Bonjour") String query,
                        @RequestParam(defaultValue = "web") String conversationId) {
         return agent.chat(new Prompt(query), conversationId);
+    }
+
+    @GetMapping(value = "/chatStream", produces = TEXT_UTF8)
+    public Flux<String> chatStream(@RequestParam(defaultValue = "Bonjour") String query,
+                                   @RequestParam(defaultValue = "web") String conversationId) {
+        return agent.chatStream(new Prompt(query), conversationId);
     }
 }
