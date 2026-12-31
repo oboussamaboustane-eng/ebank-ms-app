@@ -169,6 +169,12 @@ Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ 
 
 ![Test REST du chatbot](screenshots/15-bot-rest-client.png)
 
+### 16. `16-telegram-bot.png` — Test du chatbot avec un client Telegram
+* **Contexte & URL :** Conversation avec le bot **`@ebank_oussama_bot`** sur Telegram Web.
+* **Résultat observé :** L'agent répond à `/start`, puis retourne la liste des clients récupérée via MCP.
+
+![Bot Telegram](screenshots/16-telegram-bot.png)
+
 ---
 
 ## 👤 Auteur
