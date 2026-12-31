@@ -1,0 +1,32 @@
+<h1 class="h4">Comptes bancaires</h1>
+
+@if (state$ | async; as state) {
+  @if (state.status === RequestStatus.ERROR) {
+    <div class="alert alert-danger">{{ state.errorMessage }}</div>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th class="text-end">Solde</th>
+            <th>Créé le</th>
+            <th>Type</th>
+            <th>Client</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (account of state.data; track account.id) {
+            <tr>
+              <td><code>{{ account.id }}</code></td>
+              <td class="text-end">{{ account.balance | number: '1.2-2' }}</td>
+              <td>{{ account.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ account.type }}</td>
+              <td>{{ account.customer?.name }} ({{ account.customerId }})</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
