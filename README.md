@@ -175,6 +175,12 @@ Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ 
 
 ![Bot Telegram](screenshots/16-telegram-bot.png)
 
+### 17. `17-discord-bot.png` — Test du chatbot avec un client Discord
+* **Contexte & URL :** Salon `#général` d'un serveur de test, où le bot **`@ebank-bot`** est mentionné.
+* **Résultat observé :** Le bot retourne la liste des clients récupérée via MCP.
+
+![Bot Discord](screenshots/17-discord-bot.png)
+
 ---
 
 ## 👤 Auteur
