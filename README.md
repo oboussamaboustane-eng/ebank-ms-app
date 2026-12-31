@@ -9,7 +9,7 @@ Architecture distribuée basée sur **Spring Boot 3.5.10**, **Spring Cloud 2025.
 | Microservice | Port | Rôle | Stockage / Source |
 | :--- | :---: | :--- | :--- |
 | **`discovery-service`** | `8761` | Registre de découverte de services (**Netflix Eureka Server**) | En mémoire |
-| **`config-service`** | `8888` | Serveur de configuration centralisée (**Spring Cloud Config Server**) | Dépôt Git local (`~/ebank-config-repo`) |
+| **`config-service`** | `8888` | Serveur de configuration centralisée (**Spring Cloud Config Server**) | Dépôt GitHub, dossier [`ebank-config-repo`](ebank-config-repo) |
 | **`gateway-service`** | `9999` | Point d'entrée unique et routage (**Spring Cloud Gateway**) | Routage via Eureka |
 | **`customer-service`** | `8056` | Gestion des clients (REST, Swagger UI / OpenAPI) | H2 (`customer-db`) |
 | **`ebank-service`** | `8057` | Gestion des comptes bancaires, **OpenFeign** & **Resilience4j** | H2 (`account-db`) |
@@ -116,7 +116,7 @@ Les clés ne sont **jamais** écrites dans le code ni commitées (dans IntelliJ 
 ![Resilience4j Fallback](screenshots/06-resilience4j-fallback.png)
 
 ### 7. `07-config-server.png` — Configuration centralisée avec Spring Cloud Config Server (`8888`)
-* **Contexte & URL :** Requête de configuration sur **`http://localhost:8888/ebank-service/default`** servie par `config-service` depuis le dépôt Git local `file:///Users/oussamaboustane/ebank-config-repo`.
+* **Contexte & URL :** Requête de configuration sur **`http://localhost:8888/ebank-service/default`** servie par `config-service`. Sur cette capture, la configuration venait d'un dépôt Git local ; elle est maintenant dans le dossier `ebank-config-repo` de ce dépôt GitHub.
 * **Résultat observé :** Le serveur de configuration retourne les sources de propriétés fusionnées pour le profil `default` : `ebank-service.properties` (`ebank.params.a=555`, `ebank.params.b=666`) et `application.properties` (`global.params.p1=111`, `global.params.p2=222`).
 
 ![Config Server](screenshots/07-config-server.png)
